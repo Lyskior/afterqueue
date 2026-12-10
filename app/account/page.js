@@ -1,12 +1,15 @@
 "use client";
 import {useEffect,useState} from "react";
 import GamingIdentity from "./gaming-identity.js";
+import SteamImport from "./steam-import.js";
+import GameDetails from "./game-details.js";
 import {QueueMark,SignalGraphic} from "../graphics.js";
 import {supabase} from "../../lib/supabase.js";
 import {games,art} from "../../lib/demo.js";
 import {profile} from "../../lib/recommend.js";
 import "./account.css";
 export default function Account(){
+ const [detailGame,setDetailGame]=useState(null);
  const [catalog,setCatalog]=useState({}),[results,setResults]=useState([]),[searchState,setSearchState]=useState(""),[searchError,setSearchError]=useState("");
  const [user,setUser]=useState(null),[ready,setReady]=useState(false),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[signup,setSignup]=useState(false),[name,setName]=useState(""),[message,setMessage]=useState(""),[busy,setBusy]=useState(false),[library,setLibrary]=useState([]),[devices,setDevices]=useState([]),[votes,setVotes]=useState([]),[query,setQuery]=useState(""),[deviceName,setDeviceName]=useState(""),[platform,setPlatform]=useState("Windows"),[cpu,setCpu]=useState(""),[gpu,setGpu]=useState(""),[ram,setRam]=useState(""),[storage,setStorage]=useState("");
  useEffect(()=>{
@@ -17,7 +20,7 @@ export default function Account(){
   return()=>{active=false;subscription.unsubscribe()};
  },[]);
  useEffect(()=>{
-  setLibrary([]);setDevices([]);setVotes([]);setName("");setCatalog({});setQuery("");
+  setLibrary([]);setDevices([]);setVotes([]);setName("");setCatalog({});setQuery("");setDetailGame(null);
   if(!user?.id||!supabase)return;
   let active=true;const id=user.id;
   Promise.all([supabase.from("profiles").select("display_name").eq("id",id).maybeSingle(),supabase.from("user_library").select("*").eq("user_id",id),supabase.from("devices").select("*").eq("user_id",id),supabase.from("game_votes").select("*").eq("user_id",id)]).then(results=>{
@@ -46,10 +49,17 @@ export default function Account(){
   let index=0;
   async function worker(){while(index<ids.length&&!controller.signal.aborted){const id=ids[index++];try{
     const r=await fetch("/api/steam?id="+id,{signal:controller.signal});const d=await r.json();
-    if(r.ok&&d.game&&!controller.signal.aborted)setCatalog(old=>({...old,[id]:d.game}));
+    if(r.ok&&d.game&&!controller.signal.aborted)setCatalog(old=>({...old,[id]:{...old[id],...d.game,tags:[...new Set([...(old[id]?.tags||[]),...d.game.tags])]}}));
    }catch{} }}
   Promise.all(Array.from({length:Math.min(3,ids.length)},worker));
   return()=>controller.abort();
+ },[idsKey,user?.id]);
+ useEffect(()=>{
+  if(!user?.id||!idsKey)return;
+  const controller=new AbortController();
+  const ids=[...new Set([...library].sort((a,b)=>Number(b.hours_played)-Number(a.hours_played)).map(x=>Number(x.game_key.split(":")[1])).filter(Number.isFinite))].slice(0,12);
+  async function enrich(){for(const id of ids){if(controller.signal.aborted)break;try{const r=await fetch("/api/game-info?id="+id,{signal:controller.signal});const d=await r.json();if(r.ok&&d.metadata&&!controller.signal.aborted)setCatalog(old=>{const g=old[id]||{id,name:d.metadata.igdbName,tags:[],header:art(id)};return {...old,[id]:{...g,...d.metadata,tags:[...new Set([...(g.tags||[]),...d.metadata.igdbTags])]}}})}catch{} await new Promise(resolve=>setTimeout(resolve,400))}}
+  enrich();return()=>controller.abort();
  },[idsKey,user?.id]);
  async function run(fn){setBusy(true);setMessage("");try{await fn()}catch(e){setMessage(e.message)}finally{setBusy(false)}}
  async function authenticate(e){e.preventDefault();await run(async()=>{
@@ -63,16 +73,16 @@ export default function Account(){
  async function addDevice(e){e.preventDefault();await run(async()=>{const {data,error}=await supabase.from("devices").insert({user_id:user.id,name:deviceName.trim(),platform,cpu:cpu||null,gpu:gpu||null,ram_gb:ram===""?null:Number(ram),free_storage_gb:storage===""?null:Number(storage)}).select().single();if(error)throw error;setDevices(old=>[...old,data]);setDeviceName("");setMessage("Device saved.")})}
  async function saveVote(g,choice,reason=null){await run(async()=>{const {data,error}=await supabase.from("game_votes").upsert({user_id:user.id,game_key:"steam:"+g.id,choice,reason,updated_at:new Date().toISOString()}).select().single();if(error)throw error;setVotes(old=>[...old.filter(x=>x.game_key!==data.game_key),data]);setMessage("Feedback saved.")})}
  const parsedLibrary=library.map(x=>({id:Number(x.game_key.split(":")[1]),hours:Number(x.hours_played),favorite:x.favorite}));
- const fullCatalog=[...new Map([...games,...Object.values(catalog)].map(g=>[g.id,g])).values()];
+ const fullCatalog=Object.values(catalog);
  const prefs=profile(parsedLibrary,fullCatalog,votes.map(v=>({gameId:Number(v.game_key.split(":")[1]),choice:v.choice,reason:v.reason})));
  return <main className="account"><header><a className="account-brand" href="/"><QueueMark/>after<b>Q</b>ueue</a><a href="/">Explore demo ↗</a>{user&&<button disabled={busy} onClick={()=>run(async()=>{const {error}=await supabase.auth.signOut();if(error)throw error})}>Sign out</button>}</header>
  <div className="account-body"><div className="kicker">AFTERQUEUE / PLAYER ACCOUNT</div>
  {!ready?<p>Loading account…</p>:!supabase?<section><h1>Connect your world.</h1><p>Supabase environment variables are missing. Configure the project URL and publishable key before using real accounts.</p></section>:!user?<section className="login"><SignalGraphic variant="login"/><h1>{signup?"Create your account.":"Welcome back."}</h1><p>Build your personal game library and discover your gaming DNA.</p><form onSubmit={authenticate}><label>Email<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Password<input required minLength={6} type="password" autoComplete={signup?"new-password":"current-password"} value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="primary" disabled={busy}>{signup?"Create account":"Sign in"}</button></form><button onClick={()=>{setSignup(!signup);setMessage("")}}>{signup?"Already registered? Sign in":"New here? Create an account"}</button></section>:<>
  <div className="account-intro"><SignalGraphic variant="profile"/><div><h1>Your gaming space.</h1><p>Signed in as {user.email}. Your data is private. Group sharing is not implemented yet.</p></div></div>
  <section><h2>Player profile</h2><form onSubmit={saveName}><label>Display name<input required maxLength={60} value={name} onChange={e=>setName(e.target.value)}/></label><button disabled={busy}>Save profile</button></form><GamingIdentity prefs={prefs} library={parsedLibrary} catalog={fullCatalog} votes={votes}/></section>
- <section id="library"><div className="library-heading"><div><div className="kicker">YOUR COLLECTION / STEAM</div><h2>Your library</h2></div><strong>{library.length} entries</strong></div><p>Search the live Steam storefront by title, Steam App ID, or store link. Choose the platform on which you own the game.</p><div className="library-search"><label>Platform<select value={platform} onChange={e=>setPlatform(e.target.value)}>{["Windows","Mac","Linux","Xbox","PlayStation","Switch"].map(x=><option key={x}>{x}</option>)}</select></label><label>Find a game<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="e.g. Counter-Strike 2, Elden Ring, 730" autoComplete="off"/></label></div><p role="status">{searchState||searchError}</p>{results.map(g=><div className="account-entry" key={g.id}><img src={g.header||art(g.id)} alt=""/><b>{g.name}<small className="game-id">Steam · {g.id}</small></b><button className="primary" disabled={busy||library.some(x=>x.game_key==="steam:"+g.id&&x.platform===platform)} onClick={()=>addGame(g)}>{library.some(x=>x.game_key==="steam:"+g.id&&x.platform===platform)?"Owned":"+ Add game"}</button></div>)}
- <div className="account-covers">{library.map(row=>{const id=Number(row.game_key.split(":")[1]);const g=fullCatalog.find(x=>x.id===id);return <article key={row.game_key+":"+row.platform}><img src={art(id,true)} onError={e=>{if(!e.currentTarget.dataset.fallback){e.currentTarget.dataset.fallback="1";e.currentTarget.src=g?.header||art(id)}}} alt={g?.name||"Steam game cover"}/><b>{g?.name??"Steam app "+id}</b><small>{row.platform}</small><button disabled={busy} onClick={()=>removeGame(row)}>Remove</button></article>})}</div></section>
+ <section id="library"><SteamImport key={user.id} user={user} library={library} onImported={(rows,imported)=>{setLibrary(old=>[...new Map([...old,...rows].map(x=>[x.game_key+":"+x.platform,x])).values()]);setCatalog(old=>({...Object.fromEntries(imported.map(g=>[g.id,{...g,tags:[],header:art(g.id)}])),...old}));}}/><div className="library-heading"><div><div className="kicker">YOUR COLLECTION / STEAM</div><h2>Your library</h2></div><strong>{library.length} entries</strong></div><p>Search the live Steam storefront by title, Steam App ID, or store link. Choose the platform on which you own the game.</p><div className="library-search"><label>Platform<select value={platform} onChange={e=>setPlatform(e.target.value)}>{["Windows","Mac","Linux","Xbox","PlayStation","Switch"].map(x=><option key={x}>{x}</option>)}</select></label><label>Find a game<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="e.g. Counter-Strike 2, Elden Ring, 730" autoComplete="off"/></label></div><p role="status">{searchState||searchError}</p>{results.map(g=><div className="account-entry" key={g.id}><img src={g.header||art(g.id)} alt=""/><b>{g.name}<small className="game-id">Steam · {g.id}</small></b><button className="primary" disabled={busy||library.some(x=>x.game_key==="steam:"+g.id&&x.platform===platform)} onClick={()=>addGame(g)}>{library.some(x=>x.game_key==="steam:"+g.id&&x.platform===platform)?"Owned":"+ Add game"}</button></div>)}
+ <div className="account-covers">{library.map(row=>{const id=Number(row.game_key.split(":")[1]);const g=fullCatalog.find(x=>x.id===id);return <article key={row.game_key+":"+row.platform}><img src={art(id,true)} onError={e=>{if(!e.currentTarget.dataset.fallback){e.currentTarget.dataset.fallback="1";e.currentTarget.src=g?.header||art(id)}}} alt={g?.name||"Steam game cover"}/><b>{g?.name??"Steam app "+id}</b><small>{row.platform} · {Math.round(Number(row.hours_played)||0)} h</small><button onClick={()=>setDetailGame({id,name:g?.name??"Steam app "+id})}>Game details</button><button disabled={busy} onClick={()=>removeGame(row)}>Remove</button></article>})}</div>{detailGame&&<GameDetails game={detailGame} onClose={()=>setDetailGame(null)}/>}</section>
  <section><h2>Devices</h2><form onSubmit={addDevice}><label>Name<input required maxLength={80} value={deviceName} onChange={e=>setDeviceName(e.target.value)}/></label><label>Platform<select value={platform} onChange={e=>setPlatform(e.target.value)}>{["Windows","Mac","Xbox","PlayStation","Switch"].map(x=><option key={x}>{x}</option>)}</select></label><label>CPU<input value={cpu} onChange={e=>setCpu(e.target.value)}/></label><label>GPU<input value={gpu} onChange={e=>setGpu(e.target.value)}/></label><label>RAM (GB)<input type="number" min="0" value={ram} onChange={e=>setRam(e.target.value)}/></label><label>Free storage (GB)<input type="number" min="0" value={storage} onChange={e=>setStorage(e.target.value)}/></label><button disabled={busy}>Save device</button></form>{devices.map(d=><p key={d.id}>{d.name} · {d.platform} · {d.free_storage_gb??"Unknown"} GB free</p>)}</section>
- <section><h2>Train your recommendations</h2><p>Personal feedback updates your profile. Budget-related rejection does not change taste.</p>{fullCatalog.map(g=><div className="account-entry" key={g.id}><img src={art(g.id)} alt=""/><b>{g.name}</b><small>{votes.find(v=>v.game_key==="steam:"+g.id)?.choice??"No vote"}</small><button disabled={busy} onClick={()=>saveVote(g,"yes")}>I'm in</button><button disabled={busy} onClick={()=>saveVote(g,"no","taste")}>Not my style</button><button disabled={busy} onClick={()=>saveVote(g,"no","budget")}>Too expensive</button></div>)}</section></>}
+ <section><h2>Train your recommendations</h2><p>Personal feedback on your imported and added games updates your profile. Budget-related rejection does not change taste.</p>{fullCatalog.map(g=><div className="account-entry" key={g.id}><img src={art(g.id)} alt=""/><b>{g.name}</b><small>{votes.find(v=>v.game_key==="steam:"+g.id)?.choice??"No vote"}</small><button disabled={busy} onClick={()=>saveVote(g,"yes")}>I'm in</button><button disabled={busy} onClick={()=>saveVote(g,"no","taste")}>Not my style</button><button disabled={busy} onClick={()=>saveVote(g,"no","budget")}>Too expensive</button></div>)}</section></>}
  <p role="status" className="account-status">{message}</p></div></main>
 }

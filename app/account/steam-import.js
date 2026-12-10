@@ -1,0 +1,17 @@
+"use client";
+import {useState} from "react";
+import {supabase} from "../../lib/supabase.js";
+export default function SteamImport({user,library,onImported}){
+ const [input,setInput]=useState(""),[platform,setPlatform]=useState("Windows"),[busy,setBusy]=useState(false),[status,setStatus]=useState(""),[preview,setPreview]=useState(null),[health,setHealth]=useState(null);
+ async function auth(){const {data}=await supabase.auth.getSession();if(!data.session)throw Error("Please sign in again.");return {Authorization:"Bearer "+data.session.access_token}}
+ async function check(){setBusy(true);setStatus("");try{const r=await fetch("/api/integration-status",{headers:await auth()});const d=await r.json();if(!r.ok)throw Error(d.error||"Connection check failed");setHealth(d)}catch(e){setStatus(e.message)}finally{setBusy(false)}}
+ async function find(e){e.preventDefault();setBusy(true);setStatus("");setPreview(null);try{const r=await fetch("/api/steam-import",{method:"POST",headers:{...await auth(),"Content-Type":"application/json"},body:JSON.stringify({profile:input})});const d=await r.json();if(!r.ok)throw Error(d.error||"Import lookup failed");setPreview(d);setStatus(d.games.length?"Review the library before importing.":"No owned games were returned.")}catch(e){setStatus(e.message)}finally{setBusy(false)}}
+ async function save(){if(!preview||!user)return;setBusy(true);setStatus("");let completed=0;const saved=[];
+ try{const previous=new Map(library.map(r=>[r.game_key+":"+r.platform,r]));const rows=preview.games.map(g=>({user_id:user.id,game_key:"steam:"+g.id,platform,source:"steam",hours_played:g.hours,favorite:previous.get("steam:"+g.id+":"+platform)?.favorite??false}));
+ for(let i=0;i<rows.length;i+=100){const {data,error}=await supabase.from("user_library").upsert(rows.slice(i,i+100),{onConflict:"user_id,game_key,platform"}).select();if(error)throw error;saved.push(...data);completed+=data.length}
+ setStatus("Imported or updated "+completed+" library entries.");setPreview(null);
+ }catch(e){setStatus("Saved "+completed+" entries. "+e.message)}finally{if(saved.length)onImported(saved,preview.games);setBusy(false)}}
+ return <div className="steam-import"><div className="kicker">LIBRARY SYNC / STEAM</div><h3>Bring your games with you.</h3><p>Import visible owned games and recorded playtime from a public Steam profile. This is a manual import, not verified Steam account linking. No Steam password is needed.</p><form onSubmit={find}><label>Public Steam profile URL or SteamID64<input required value={input} onChange={e=>{setInput(e.target.value);setPreview(null)}} placeholder="https://steamcommunity.com/id/yourname"/></label><label>PC platform<select value={platform} onChange={e=>setPlatform(e.target.value)}><option>Windows</option><option>Mac</option><option>Linux</option></select></label><button className="primary" disabled={busy}>{busy?"Working…":"Preview library"}</button></form>
+ {preview&&<div className="import-preview"><strong>{preview.games.length} games found</strong><p>{preview.games.slice(0,8).map(g=>g.name).join(" · ")}{preview.games.length>8?" …":""}</p><button disabled={busy||!preview.games.length} className="primary" onClick={save}>Import {preview.games.length} games</button></div>}
+ <p role="status">{status}</p><button disabled={busy} onClick={check}>Check Steam and IGDB connection</button>{health&&<p>Steam: {health.steam} · IGDB: {health.igdb}</p>}</div>
+}

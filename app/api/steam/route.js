@@ -1,5 +1,6 @@
 import {NextResponse} from "next/server";
 import {normalizeSteamSearch} from "../../../lib/steam-search.js";
+import {igdbConfigured,searchSteamViaIGDB} from "../../../lib/igdb.js";
 const store="https://store.steampowered.com";
 const art=id=>"https://cdn.cloudflare.steamstatic.com/steam/apps/"+id+"/header.jpg";
 const valid=id=>/^\d{1,10}$/.test(String(id))&&Number(id)>0&&Number(id)<=4294967295;
@@ -18,7 +19,7 @@ async function detail(id){
  const result=await request("/api/appdetails",{appids:String(id),cc:"US",l:"english"},86400);
  const d=result[String(id)]?.data;
  if(!result[String(id)]?.success||!d||d.type!=="game")return null;
- return {id:Number(id),name:d.name,header:d.header_image||art(id),tags:tags(d),description:d.short_description||"",platforms:Object.entries(d.platforms||{}).filter(([,v])=>v).map(([k])=>k),price:d.is_free?0:d.price_overview?.final!=null?d.price_overview.final/100:null,currency:d.price_overview?.currency||null};
+ return {id:Number(id),name:d.name,header:d.header_image||art(id),tags:tags(d),description:d.short_description||"",requirements:d.pc_requirements&&typeof d.pc_requirements==="object"?{minimum:d.pc_requirements.minimum||"",recommended:d.pc_requirements.recommended||""}:null,trailers:(d.movies||[]).slice(0,3).map(v=>({name:v.name,url:v.mp4?.max||v.mp4?.["480"]||null})).filter(v=>v.url),platforms:Object.entries(d.platforms||{}).filter(([,v])=>v).map(([k])=>k),price:d.is_free?0:d.price_overview?.final!=null?d.price_overview.final/100:null,currency:d.price_overview?.currency||null};
 }
 export async function GET(req){
  const params=new URL(req.url).searchParams;
@@ -35,7 +36,11 @@ export async function GET(req){
   if(match&&valid(match[1])){
    const g=await detail(match[1]);return NextResponse.json({games:g?[g]:[]});
   }
-  const data=await request("/api/storesearch/",{term:q,cc:"US",l:"english"},300);
-  return NextResponse.json({games:normalizeSteamSearch(data)});
+  let matches=[],storeFailed=false;
+  try{matches=normalizeSteamSearch(await request("/api/storesearch/",{term:q,cc:"US",l:"english"},300));}catch{storeFailed=true}
+  if(matches.length)return NextResponse.json({games:matches,source:"Steam"});
+  if(igdbConfigured()){try{return NextResponse.json({games:await searchSteamViaIGDB(q),source:"IGDB"})}catch{if(storeFailed)throw Error("Both catalog services failed")}}
+  if(storeFailed)throw Error("Steam search failed");
+  return NextResponse.json({games:[]});
  }catch(e){console.error("Steam catalog request failed:",e instanceof Error?e.message:"Unknown error");return NextResponse.json({error:"Steam is temporarily unavailable. Try again shortly."},{status:502});}
 }
