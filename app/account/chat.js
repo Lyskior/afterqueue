@@ -1,13 +1,15 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import {supabase} from "../../lib/supabase.js";
-export default function Chat({user,channel,onClose}){
+export default function Chat({user,channel,onClose,onRead}){
  const dialog=useRef(null),bottom=useRef(null),box=useRef(null);
  const [messages,setMessages]=useState([]),[draft,setDraft]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[ready,setReady]=useState(false),[older,setOlder]=useState(true);
  const args={p_peer:channel.kind==="dm"?channel.id:null,p_party:channel.kind==="party"?channel.id:null};
  useEffect(()=>{const el=dialog.current;if(el&&!el.open)el.showModal();return()=>{if(el?.open)el.close()}},[]);
  useEffect(()=>{let active=true,running=false;async function load(){if(running)return;running=true;try{const {data,error:e}=await supabase.rpc("aq_chat_read",args);if(e)throw Error(e.message);if(!active)return;setMessages(old=>[...new Map([...old,...(data||[])].map(m=>[m.id,m])).values()].sort((a,b)=>a.id-b.id));setReady(true);setError("");if((data||[]).length<50)setOlder(false)}catch(e){if(active){setMessages([]);setError(e.message);setReady(false)}}finally{running=false}}load();const timer=setInterval(load,4000);return()=>{active=false;clearInterval(timer)}},[channel.id,channel.kind]);
  const newest=messages.at(-1)?.id;
+ const readCallback=useRef(onRead);readCallback.current=onRead;
+ useEffect(()=>{if(!newest||!ready)return;let active=true,done=false,pending=false;async function mark(){if(done||pending||document.visibilityState!=="visible")return;pending=true;try{const {error:e}=await supabase.rpc("aq_chat_mark_read",{...args,p_last_id:newest});if(!e&&active){done=true;readCallback.current?.()}}finally{pending=false}}mark();document.addEventListener("visibilitychange",mark);const timer=setInterval(mark,6000);return()=>{active=false;clearInterval(timer);document.removeEventListener("visibilitychange",mark)}},[newest,ready,channel.id,channel.kind]);
  useEffect(()=>{bottom.current?.scrollIntoView({block:"nearest",behavior:"auto"})},[newest]);
  async function send(e){e.preventDefault();if(!draft.trim()||busy||!ready)return;setBusy(true);setError("");try{const {error:e}=await supabase.rpc("aq_chat_send",{...args,p_body:draft});if(e)throw Error(e.message);setDraft("");const {data,error:readError}=await supabase.rpc("aq_chat_read",args);if(readError)throw Error(readError.message);setMessages(old=>[...new Map([...old,...(data||[])].map(m=>[m.id,m])).values()].sort((a,b)=>a.id-b.id))}catch(e){setError(e.message)}finally{setBusy(false)}}
  async function loadOlder(){if(!messages.length||busy)return;setBusy(true);try{const {data,error:e}=await supabase.rpc("aq_chat_read",{...args,p_before:messages[0].id});if(e)throw Error(e.message);setOlder(data.length===50);setMessages(old=>[...new Map([...data,...old].map(m=>[m.id,m])).values()].sort((a,b)=>a.id-b.id))}catch(e){setError(e.message)}finally{setBusy(false)}}
