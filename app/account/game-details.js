@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useState,useRef} from "react";
-export default function GameDetails({game,onClose}){
+export default function GameDetails({game,onClose,onVote,currentVote,busy}){
  const dialog=useRef(null);
  useEffect(()=>{const el=dialog.current;if(el&&!el.open)el.showModal();return()=>{if(el?.open)el.close()}},[]);
  const [info,setInfo]=useState(null),[store,setStore]=useState(null),[error,setError]=useState("");
@@ -10,6 +10,6 @@ export default function GameDetails({game,onClose}){
  <p>{[...new Set([...(store?.tags||[]),...(m?.igdbTags||[])])].join(" · ")}</p>{m?.igdbPlatforms?.length>0&&<p>Listed platforms: {m.igdbPlatforms.join(", ")}. Crossplay is not verified.</p>}
  {m?.multiplayerModes?.length>0&&<div><h4>Reported multiplayer limits</h4>{m.multiplayerModes.map((x,i)=><p key={i}>Platform ID {x.platform??"unknown"} · Online max {x.onlineMax??"unknown"} · Online co-op max {x.onlineCoopMax??"unknown"} · Local max {x.offlineMax??"unknown"}</p>)}</div>}
  {store?.requirements&&<details><summary>PC system requirements and storage</summary><pre>{clean(store.requirements.minimum)}{"\n\n"}{clean(store.requirements.recommended)}</pre></details>}
- <h4>Videos</h4>{m?.videos?.map(v=><p key={v.id}><a href={"https://www.youtube.com/watch?v="+v.id} target="_blank" rel="noreferrer">{v.name} ↗</a></p>)}{store?.trailers?.map((v,i)=><p key={i}><a href={v.url} target="_blank" rel="noreferrer">{v.name||"Steam trailer"} ↗</a></p>)}
+ <h4>Would you play this?</h4><p>Your current response: {currentVote?.choice||"Not recorded"}</p><div className="filters"><button disabled={busy} className="primary" onClick={()=>onVote?.("yes")}>I\u2019m in</button><button disabled={busy} onClick={()=>onVote?.("no","taste")}>Not my style</button><button disabled={busy} onClick={()=>onVote?.("no","budget")}>Too expensive</button></div><h4>Videos</h4>{m?.videos?.map(v=><p key={v.id}><a href={"https://www.youtube.com/watch?v="+v.id} target="_blank" rel="noreferrer">{v.name} ↗</a></p>)}{store?.trailers?.map((v,i)=><p key={i}><a href={v.url} target="_blank" rel="noreferrer">{v.name||"Steam trailer"} ↗</a></p>)}
  <p><a href={"https://www.youtube.com/results?search_query="+encodeURIComponent(game.name+" gameplay review")} target="_blank" rel="noreferrer">Find gameplay reviews ↗</a> · <a href={"https://www.reddit.com/search/?q="+encodeURIComponent(game.name)} target="_blank" rel="noreferrer">Community discussions ↗</a></p><small>Steam activity excludes other platforms. IGDB: {info?.igdbStatus||"loading"}. Links are not AI summaries.</small></div></dialog>
 }
