@@ -44,4 +44,5 @@ begin
 end;$$;
 revoke all on function public.aq_chat_mark_read(bigint,uuid,uuid),public.aq_chat_notifications() from public,anon,authenticated;
 grant execute on function public.aq_chat_mark_read(bigint,uuid,uuid),public.aq_chat_notifications() to authenticated;
+NOTIFY pgrst, 'reload schema';
 commit;
