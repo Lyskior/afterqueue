@@ -43,3 +43,5 @@
 @media(max-width:760px){.account .steam-import-form{grid-template-columns:minmax(0,1fr) minmax(100px,140px)}.account .steam-import-form .steam-preview-button{grid-column:1/-1}.steam-import-secondary{padding-top:0}}@media(max-width:430px){.account .steam-import-form{grid-template-columns:minmax(0,1fr)}.steam-import-secondary button{flex:1 1 100%;white-space:normal;text-align:center}}
 
 .party-list{margin-top:15px}.party-row-title{flex:1;min-width:130px;overflow-wrap:anywhere}.party-row-title small{display:block;margin-top:4px}.selected-party{border-left:2px solid #f2b1c1;padding-left:10px}.duplicate-party-group{margin:10px 0;padding:12px;border:1px solid #657ca7;background:#27354f}.duplicate-party-group summary{cursor:pointer;color:#f2b1c1}.duplicate-party-group summary small{display:block;margin:4px 0 0 18px}.duplicate-party-group>p{font-size:12px}.party-remove-button{font-size:12px}.party-list-status:empty{display:none}
+
+.party-workspace{margin-top:22px;padding-top:16px;border-top:1px solid #657ca7}.party-workspace-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.party-workspace-heading h3{margin:0}
