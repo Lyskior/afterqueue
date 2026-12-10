@@ -11,6 +11,7 @@ import Social from "./social.js";
 import GameCover from "./game-cover.js";
 import PlayerAvatar from "./player-avatar.js";
 import AmbientParticles from "./ambient-particles.js";
+import {MotionNav,MenuSweep,useClickMotion} from "./motion-effects.js";
 import ChatNotifications from "./chat-notifications.js";
 import Chat from "./chat.js";
 import Wishlist from "./wishlist.js";
@@ -18,6 +19,7 @@ import {detectDevice} from "../../lib/device-detection.js";
 import {profile} from "../../lib/recommend.js";
 import "./account.css";
 export default function Account(){
+ const clickMotion=useClickMotion();
  const [wishlist,setWishlist]=useState([]),[loadedUser,setLoadedUser]=useState(null);
  const [avatar,setAvatar]=useState(null),[chat,setChat]=useState(null),[chatRevision,setChatRevision]=useState(0);
  const [detailGame,setDetailGame]=useState(null),[view,setView]=useState("discover");
@@ -95,8 +97,8 @@ export default function Account(){
  const tagKey=JSON.stringify(Object.entries(prefs).filter(([t,v])=>v>.55&&t.length<=60).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,24).map(([t])=>t.toLowerCase()));
  useEffect(()=>{if(!user?.id||loadedUser!==user.id)return;if(tagKey==="[]"&&parsedLibrary.length>0&&!fullCatalog.some(g=>g.tags?.length))return;const timer=setTimeout(()=>{const tags=JSON.parse(tagKey);supabase.from("aq_player_signals").upsert({user_id:user.id,tags,updated_at:new Date().toISOString()}).then(()=>{})},1500);return()=>clearTimeout(timer)},[user?.id,loadedUser,tagKey,parsedLibrary.length]);
  useEffect(()=>{if(!user?.id)return;const beat=()=>{if(document.visibilityState==="visible")supabase.rpc("aq_heartbeat").then(()=>{})};beat();const timer=setInterval(beat,45000);document.addEventListener("visibilitychange",beat);return()=>{clearInterval(timer);document.removeEventListener("visibilitychange",beat)}},[user?.id]);
- return <main className="account"><AmbientParticles/><header><a className="account-brand" href="/account" onClick={e=>{e.preventDefault();navigate("discover")}}><QueueMark/>after<b>Q</b>ueue</a>{user&&<button className="header-player header-avatar" onClick={()=>navigate("profile")}><PlayerAvatar key={avatar||"initial"} name={name||"Player"} url={avatar}/>{name||"My profile"}</button>}{user&&<ChatNotifications key={user.id} user={user} revision={chatRevision} onOpen={setChat}/>} {user&&<button disabled={busy} onClick={()=>run(async()=>{const {error}=await supabase.auth.signOut();if(error)throw error})}>Sign out</button>}</header>
- {user&&<nav className="account-nav" aria-label="AfterQueue pages">{nav.map(([id,label])=><button key={id} aria-current={view===id?"page":undefined} className={view===id?"active":""} onClick={()=>navigate(id)}>{label}</button>)}</nav>}<div className="account-body"><div className="kicker">AFTERQUEUE / PLAYER ACCOUNT</div>
+ return <main className="account" onClickCapture={clickMotion.onClickCapture}><AmbientParticles/>{clickMotion.layer}{user&&<MenuSweep view={view} items={nav}/>}<header><a className="account-brand" href="/account" onClick={e=>{e.preventDefault();navigate("discover")}}><QueueMark/>after<b>Q</b>ueue</a>{user&&<button className="header-player header-avatar" onClick={()=>navigate("profile")}><PlayerAvatar key={avatar||"initial"} name={name||"Player"} url={avatar}/>{name||"My profile"}</button>}{user&&<ChatNotifications key={user.id} user={user} revision={chatRevision} onOpen={setChat}/>} {user&&<button disabled={busy} onClick={()=>run(async()=>{const {error}=await supabase.auth.signOut();if(error)throw error})}>Sign out</button>}</header>
+ {user&&<MotionNav items={nav} view={view} onNavigate={navigate}/>}<div className="account-body"><div className="kicker">AFTERQUEUE / PLAYER ACCOUNT</div>
  {!ready?<p>Loading account…</p>:!supabase?<section><h1>Connect your world.</h1><p>Supabase environment variables are missing. Configure the project URL and publishable key before using real accounts.</p></section>:!user?<section className="login"><SignalGraphic variant="login"/><h1>{signup?"Create your account.":"Welcome back."}</h1><p>Build your personal game library and discover your gaming DNA.</p><form onSubmit={authenticate}><label>Email<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Password<input required minLength={6} type="password" autoComplete={signup?"new-password":"current-password"} value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="primary" disabled={busy}>{signup?"Create account":"Sign in"}</button></form><button onClick={()=>{setSignup(!signup);setMessage("")}}>{signup?"Already registered? Sign in":"New here? Create an account"}</button></section>:<>
  {view==="discover"&&<Discover library={parsedLibrary} catalog={fullCatalog} name={name} onNavigate={navigate} onDetails={setDetailGame}/>}
  {view==="social"&&<Social key={user.id} user={user} devices={devices} onDetails={setDetailGame} onOpenChat={setChat}/>}

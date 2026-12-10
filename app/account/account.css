@@ -78,3 +78,43 @@
 @keyframes aq-notify-in{from{scale:.65;opacity:.2}to{scale:1;opacity:1}}
 @media(max-width:600px){.ambient-particles i:nth-of-type(n+25){display:none}.ambient-orb{opacity:.08}}
 @media(prefers-reduced-motion:reduce){.account>.ambient-particles{display:none}.account-body>section,.account-body>div:not([hidden])>section,.session-header,.game-dialog[open],.account-intro .signal-graphic,.identity-hero .signal-graphic,.notification-count{animation:none!important}.account .tile,.account .tile img,.account .primary,.room-recommendations article{transition:none!important;transform:none!important}}
+
+/* AFTERQUEUE motion language: channel switch, signal tracers, angular impact. */
+.account .motion-nav{position:sticky;isolation:isolate;gap:3px;padding:9px 14px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+.motion-nav button{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:11px 13px;border:0!important;background:transparent!important;transition:color .18s ease;white-space:nowrap}
+.motion-nav button:hover{color:#f5c2cf}.motion-nav button.active{color:#faf2f6}
+.nav-index{font:9px ui-monospace,monospace;color:#92b0df;letter-spacing:.5px;opacity:.72}.motion-nav button.active .nav-index{color:#f5c2cf;opacity:1}
+.nav-tracker{position:absolute;left:0;top:0;z-index:0;pointer-events:none;transition:transform .36s cubic-bezier(.18,.85,.25,1),width .36s cubic-bezier(.18,.85,.25,1),height .24s ease;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,9px 100%,0 calc(100% - 9px));background:linear-gradient(120deg,#f2b1c135,#92b0df24);box-shadow:inset 0 0 0 1px #aab7d46b}
+.nav-tracker:before{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--aq-gradient)}
+.nav-tracker i,.nav-tracker b{position:absolute;width:12px;height:11px;border-color:#f5c2cf;border-style:solid;border-width:1px 0 0 1px;left:1px;top:1px}.nav-tracker b{left:auto;top:auto;right:1px;bottom:1px;border-width:0 1px 1px 0;border-color:#9bb5df}
+.motion-nav button.active .nav-index{animation:aq-channel-number .36s ease-out}
+@keyframes aq-channel-number{from{transform:translateX(-5px);opacity:.25}to{transform:none;opacity:1}}
+.menu-sweep{position:fixed;inset:0;z-index:19;pointer-events:none;overflow:hidden;contain:strict;animation:aq-switch-life .60s linear both}
+.menu-sweep.back{--direction:-1}.menu-sweep.forward{--direction:1}
+.sweep-shutter{position:absolute;inset:-18% -40%;transform:translate3d(calc(-125% * var(--direction)),0,0) skewX(-18deg);animation:aq-shutter .52s cubic-bezier(.3,.75,.3,1) both}
+.sweep-shutter.a{background:linear-gradient(100deg,transparent 17%,#92b0df14 40%,#b9b6df35 53%,#f5c2cf22 64%,transparent 80%);border-right:1px solid #f5c2cf50}
+.sweep-shutter.b{inset:-20% -10%;background:linear-gradient(90deg,transparent 35%,#92b0df14 47%,#f5c2cf24 51%,transparent 62%);animation-delay:45ms}
+.sweep-traces{position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 46px,#92b0df18 47px 48px,transparent 49px 95px);animation:aq-trace .48s ease-out both}
+.sweep-line{position:absolute;top:0;bottom:0;width:2px;left:0;background:#f5c2cf85;box-shadow:0 0 20px 3px #c8b7dc60;animation:aq-line .48s cubic-bezier(.18,.7,.5,1) both}
+.menu-sweep.back .sweep-line{left:auto;right:0;animation-name:aq-line-back}
+.sweep-tag{position:absolute;top:clamp(120px,20vh,185px);right:max(20px,calc((100vw - 1060px)/2));padding:9px 18px 10px 13px;border-left:2px solid #f5c2cf;background:linear-gradient(110deg,#26334cf0,#384d72d9);clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%);animation:aq-tag .60s cubic-bezier(.2,.8,.3,1) both;min-width:155px}
+.sweep-tag small,.sweep-tag span{display:block;font:9px ui-monospace,monospace;letter-spacing:1.8px;color:#c8b7dc}.sweep-tag strong{display:block;font-size:18px;letter-spacing:-.5px;margin:3px 0;color:#faf2f6}.sweep-tag span{color:#92b0df}
+@keyframes aq-switch-life{0%,75%{opacity:1}100%{opacity:0}}
+@keyframes aq-shutter{0%{transform:translate3d(calc(-125% * var(--direction)),0,0) skewX(-18deg)}100%{transform:translate3d(calc(125% * var(--direction)),0,0) skewX(-18deg)}}
+@keyframes aq-line{from{transform:translateX(-10vw)}to{transform:translateX(110vw)}}@keyframes aq-line-back{from{transform:translateX(10vw)}to{transform:translateX(-110vw)}}
+@keyframes aq-trace{0%{opacity:0;transform:translateX(calc(-40px * var(--direction)))}25%{opacity:.65}100%{opacity:0;transform:none}}
+@keyframes aq-tag{0%{clip-path:polygon(0 0,0 0,0 100%,0 100%);transform:translateX(14px);opacity:.2}25%,70%{clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%);transform:none;opacity:1}100%{transform:translateX(12px);opacity:0}}
+.click-fx-layer{position:fixed;inset:0;pointer-events:none;z-index:24;overflow:hidden}.click-fx{position:absolute;width:1px;height:1px;animation:aq-impact-life .48s linear both}
+.click-ring{position:absolute;left:-13px;top:-13px;width:26px;height:26px;border:1px solid #f5c2cf;border-radius:50%;box-shadow:0 0 10px #f5c2cf90;animation:aq-impact-ring .46s cubic-bezier(.1,.75,.3,1) both}.click-ring.second{border-color:#9bb5df;animation-delay:45ms;width:18px;height:18px;left:-9px;top:-9px}
+.click-fx>span{position:absolute;width:8px;height:2px;background:linear-gradient(90deg,#f5c2cf,#9bb5df);box-shadow:0 0 5px #92b0df;transform-origin:left center;animation:aq-impact-ray .40s ease-out both}
+@keyframes aq-impact-life{0%,65%{opacity:1}100%{opacity:0}}@keyframes aq-impact-ring{from{transform:scale(.2);opacity:.9}to{transform:scale(2.65);opacity:0}}@keyframes aq-impact-ray{from{transform:rotate(var(--ray-angle)) translateX(5px) scaleX(.3);opacity:.9}to{transform:rotate(var(--ray-angle)) translateX(var(--ray-distance)) scaleX(.85);opacity:0}}
+/* Geometric modal opening: do not alter sizing, overflow or native dialog semantics. */
+.account .game-dialog[open]{animation:aq-modal-unfold .34s cubic-bezier(.16,.8,.3,1) both}
+@keyframes aq-modal-unfold{0%{clip-path:inset(46% 8% 46% 8%);opacity:.5;transform:scale(.99)}35%{clip-path:inset(18% 1% 18% 1%);opacity:1;transform:none}100%{clip-path:inset(0);opacity:1;transform:none}}
+.account .game-dialog[open]::backdrop{animation:aq-backdrop .25s ease-out both}
+@keyframes aq-backdrop{from{opacity:0}to{opacity:1}}
+.account-intro .signal-orbit,.identity-hero .signal-orbit{transform-box:fill-box;transform-origin:center;animation:aq-orbit-rotate 35s linear infinite}
+@keyframes aq-orbit-rotate{from{rotate:0deg}to{rotate:360deg}}
+.account .tile:after{transition:width .25s ease,height .25s ease,filter .25s ease}.account .tile:hover:after,.account .tile:focus-visible:after{width:30px;height:30px;filter:drop-shadow(0 0 4px #f2b1c1)}
+@media(max-width:680px){.motion-nav button{padding:10px 9px;gap:4px}.nav-index{font-size:8px}.sweep-tag{top:105px;right:12px}.sweep-tag strong{font-size:15px}}
+@media(prefers-reduced-motion:reduce){.menu-sweep,.click-fx-layer{display:none!important}.nav-tracker,.motion-nav button,.account .tile:after{transition:none!important}.motion-nav button.active .nav-index,.account .game-dialog[open],.account .game-dialog[open]::backdrop,.account-intro .signal-orbit,.identity-hero .signal-orbit{animation:none!important}}
