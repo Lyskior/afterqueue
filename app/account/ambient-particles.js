@@ -1,0 +1,1 @@
+export default function AmbientParticles(){return <div className="ambient-particles" aria-hidden="true">{Array.from({length:22},(_,i)=><i key={i} style={{left:((i*47+13)%100)+"%",top:((i*31+9)%100)+"%",animationDelay:-(i%9)*1.7+"s",animationDuration:12+(i%7)*2+"s",width:2+i%3,height:2+i%3}}/>)}</div>}
