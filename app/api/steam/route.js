@@ -1,4 +1,5 @@
 import {NextResponse} from "next/server";
+import {normalizeSteamSearch} from "../../../lib/steam-search.js";
 const store="https://store.steampowered.com";
 const art=id=>"https://cdn.cloudflare.steamstatic.com/steam/apps/"+id+"/header.jpg";
 const valid=id=>/^\d{1,10}$/.test(String(id))&&Number(id)>0&&Number(id)<=4294967295;
@@ -35,8 +36,6 @@ export async function GET(req){
    const g=await detail(match[1]);return NextResponse.json({games:g?[g]:[]});
   }
   const data=await request("/api/storesearch/",{term:q,cc:"US",l:"english"},300);
-  if(!Array.isArray(data.items))throw new Error("Unexpected Steam search response");
-  const games=data.items.filter(x=>Number(x.type)===0&&valid(x.id)&&typeof x.name==="string").map(x=>({id:Number(x.id),name:x.name,header:art(x.id),tags:[]}));
-  return NextResponse.json({games});
- }catch(e){return NextResponse.json({error:"Steam is temporarily unavailable. Try again shortly."},{status:502});}
+  return NextResponse.json({games:normalizeSteamSearch(data)});
+ }catch(e){console.error("Steam catalog request failed:",e instanceof Error?e.message:"Unknown error");return NextResponse.json({error:"Steam is temporarily unavailable. Try again shortly."},{status:502});}
 }
