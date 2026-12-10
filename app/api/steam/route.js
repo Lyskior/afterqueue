@@ -12,7 +12,7 @@ async function request(path,params,revalidate){
  return r.json();
 }
 function tags(d){
- const categoryMap={"Online Co-op":"Co-op","Shared/Split Screen Co-op":"Co-op","LAN Co-op":"Co-op","Co-op":"Co-op","Online PvP":"Competitive","LAN PvP":"Competitive","Shared/Split Screen PvP":"Competitive","Single-player":"Single-player","MMO":"Massively Multiplayer"};
+ const categoryMap={"Online Co-op":"Co-op","Shared/Split Screen Co-op":"Co-op","LAN Co-op":"Co-op","Co-op":"Co-op","Online PvP":"Competitive","LAN PvP":"Competitive","Shared/Split Screen PvP":"Competitive","Single-player":"Single-player","MMO":"Massively Multiplayer","Cross-Platform Multiplayer":"Cross-platform multiplayer listed"};
  return [...new Set([...(d.genres||[]).map(x=>x.description),...(d.categories||[]).map(x=>categoryMap[x.description]).filter(Boolean)])].filter(x=>typeof x==="string"&&!["Indie","Early Access","Free To Play"].includes(x));
 }
 async function detail(id){
