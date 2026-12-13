@@ -1,0 +1,1 @@
+export default function manifest(){return {name:"AfterQueue",short_name:"AfterQueue",description:"Good games. Better company.",start_url:"/account",scope:"/",display:"standalone",background_color:"#151c30",theme_color:"#151c30",icons:[{src:"/aq-icon.svg",sizes:"any",type:"image/svg+xml",purpose:"any"}]}}

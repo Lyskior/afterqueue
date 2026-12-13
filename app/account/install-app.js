@@ -1,0 +1,3 @@
+"use client";
+import {useEffect,useState} from "react";
+export default function InstallApp(){const [prompt,setPrompt]=useState(null);useEffect(()=>{if("serviceWorker" in navigator)navigator.serviceWorker.register("/aq-sw.js").catch(()=>{});function offer(e){e.preventDefault();setPrompt(e)}window.addEventListener("beforeinstallprompt",offer);return()=>window.removeEventListener("beforeinstallprompt",offer)},[]);return prompt?<button onClick={async()=>{await prompt.prompt();setPrompt(null)}}>Install AfterQueue</button>:<small>Use your browser's install or Add to Home Screen option if supported.</small>}
