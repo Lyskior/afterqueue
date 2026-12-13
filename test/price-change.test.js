@@ -1,0 +1,2 @@
+import {test} from "node:test";import assert from "node:assert/strict";import {priceChange} from "../lib/price-change.js";
+test("price drops are measured in dollars",()=>assert.equal(priceChange(19.99,9.99),10));test("price increases are not a drop",()=>assert.equal(priceChange(5,9),0));test("free titles can be price drops",()=>assert.equal(priceChange(4.99,0),4.99));test("unknown price is not a drop",()=>assert.equal(priceChange(null,0),null));
