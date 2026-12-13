@@ -139,9 +139,9 @@ begin
 end;$$;
 revoke all on function public.aq_queue_action(text,text,text,integer,integer),public.aq_queue_state(),public.aq_record_activity(),public.aq_activity_feed(),public.aq_party_custom(uuid,text),public.aq_party_invite_link(uuid,boolean),public.aq_invite_preview(uuid),public.aq_invite_join(uuid),public.aq_record_signals(),public.aq_recap() from public,anon,authenticated;
 grant execute on function public.aq_queue_action(text,text,text,integer,integer),public.aq_queue_state(),public.aq_activity_feed(),public.aq_party_custom(uuid,text),public.aq_party_invite_link(uuid,boolean),public.aq_invite_preview(uuid),public.aq_invite_join(uuid),public.aq_recap() to authenticated;
-create or replace function public.aq_party_icon(p_party uuid) returns text language sql stable security definer set search_path='' as $
+create or replace function public.aq_party_icon(p_party uuid) returns text language sql stable security definer set search_path='' as $$
 select icon_style from public.aq_parties where id=p_party and public.aq_member(p_party);
-$;
+$$;
 revoke all on function public.aq_party_icon(uuid) from public,anon,authenticated;
 grant execute on function public.aq_party_icon(uuid) to authenticated;
 NOTIFY pgrst,'reload schema';
