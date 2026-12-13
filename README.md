@@ -1,6 +1,6 @@
 # AfterQueue
 
-**Good games. Better company.**
+**Find your game. Find your squad.**
 
 A group-first gaming discovery platform. Combine friends' libraries, learn individual and group preferences, and find games that fit everyone's devices, budget and party size.
 
